@@ -3,10 +3,11 @@ import { azureOpenAiDefaultApiVersion, ModelInfo, OpenAiCompatibleModelInfo, ope
 import OpenAI, { AzureOpenAI } from "openai"
 import type { ChatCompletionReasoningEffort } from "openai/resources/chat/completions"
 import { ApiHandler, CommonApiHandlerOptions } from "../index"
-import { withRetry } from "../retry"
 import { convertToOpenAiMessages } from "../transform/openai-format"
 import { convertToR1Format } from "../transform/r1-format"
 import { ApiStream } from "../transform/stream"
+
+import { OpenAiNativeHandler } from "./openai-native"
 
 interface OpenAiHandlerOptions extends CommonApiHandlerOptions {
 	openAiApiKey?: string
@@ -18,15 +19,15 @@ interface OpenAiHandlerOptions extends CommonApiHandlerOptions {
 	reasoningEffort?: string
 }
 
-export class OpenAiHandler implements ApiHandler {
-	private options: OpenAiHandlerOptions
-	private client: OpenAI | undefined
+export class OpenAiHandler extends OpenAiNativeHandler implements ApiHandler {
+	protected override options: OpenAiHandlerOptions
 
 	constructor(options: OpenAiHandlerOptions) {
+		super(options)
 		this.options = options
 	}
 
-	private ensureClient(): OpenAI {
+	protected override ensureClient(): OpenAI {
 		if (!this.client) {
 			if (!this.options.openAiApiKey) {
 				throw new Error("OpenAI API key is required")
@@ -60,8 +61,15 @@ export class OpenAiHandler implements ApiHandler {
 		return this.client
 	}
 
-	@withRetry()
-	async *createMessage(systemPrompt: string, messages: Anthropic.Messages.MessageParam[]): ApiStream {
+	override async *createMessage(systemPrompt: string, messages: Anthropic.Messages.MessageParam[]): ApiStream {
+		if (this.options.openAiModelInfo?.useResponsesApi) {
+			yield* super.createMessage(systemPrompt, messages)
+		} else {
+			yield* this.createMessageLegacy(systemPrompt, messages)
+		}
+	}
+
+	async *createMessageLegacy(systemPrompt: string, messages: Anthropic.Messages.MessageParam[]): ApiStream {
 		const client = this.ensureClient()
 		const modelId = this.options.openAiModelId ?? ""
 		const isDeepseekReasoner = modelId.includes("deepseek-reasoner")
@@ -131,7 +139,9 @@ export class OpenAiHandler implements ApiHandler {
 		}
 	}
 
-	getModel(): { id: string; info: ModelInfo } {
+	// TODO: FIXME
+	// @ts-expect-error FIXME
+	override getModel(): { id: string; info: ModelInfo } {
 		return {
 			id: this.options.openAiModelId ?? "",
 			info: this.options.openAiModelInfo ?? openAiModelInfoSaneDefaults,

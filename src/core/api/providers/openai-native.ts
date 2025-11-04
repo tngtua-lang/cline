@@ -4,6 +4,7 @@ import { calculateApiCostOpenAI } from "@utils/cost"
 import OpenAI from "openai"
 import type {
 	ResponseCompletedEvent,
+	ResponseCreateParamsStreaming,
 	ResponseFunctionCallArgumentsDeltaEvent,
 	ResponseFunctionCallArgumentsDoneEvent,
 	ResponseFunctionToolCallItem,
@@ -78,14 +79,14 @@ interface OpenAiNativeHandlerOptions extends CommonApiHandlerOptions {
 }
 
 export class OpenAiNativeHandler implements ApiHandler {
-	private options: OpenAiNativeHandlerOptions
-	private client: OpenAI | undefined
+	protected options: OpenAiNativeHandlerOptions
+	protected client: OpenAI | undefined
 
 	constructor(options: OpenAiNativeHandlerOptions) {
 		this.options = options
 	}
 
-	private ensureClient(): OpenAI {
+	protected ensureClient(): OpenAI {
 		if (!this.client) {
 			if (!this.options.openAiNativeApiKey) {
 				throw new Error("OpenAI API key is required")
@@ -780,7 +781,7 @@ export class OpenAiNativeHandler implements ApiHandler {
 			default: {
 				const isGpt5 = (model.id as string).startsWith("gpt-5")
 				const input = this.convertAnthropicToResponsesInput(systemPrompt, messages, isGpt5 ? "developer" : "system")
-				const params: any = {
+				const params: ResponseCreateParamsStreaming = {
 					model: model.id,
 					input,
 					store: true,
@@ -789,13 +790,14 @@ export class OpenAiNativeHandler implements ApiHandler {
 					tool_choice: "auto",
 					parallel_tool_calls: false,
 					temperature: isGpt5 ? 1 : 0,
+					max_output_tokens: model.info.maxTokens,
 				}
 				if (isGpt5) {
 					params.include = ["reasoning.encrypted_content"]
 					params.reasoning = { effort: (this.options.reasoningEffort as any) || "medium" }
 				}
-				const stream = (await client.responses.create(params)) as any
-				yield* this.streamResponse(stream as AsyncIterable<ResponseStreamEvent>, model.info)
+				const stream = await client.responses.create(params)
+				yield* this.streamResponse(stream as unknown as AsyncIterable<ResponseStreamEvent>, model.info)
 			}
 		}
 	}

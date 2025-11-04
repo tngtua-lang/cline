@@ -227,6 +227,7 @@ message OpenAiCompatibleModelInfo {
   repeated ModelTier tiers = 12;
   optional double temperature = 13;
   optional bool is_r1_format_required = 14;
+  optional bool use_responses_api = 15;
 }
 
 // Model info for LiteLLM models

@@ -240,6 +240,25 @@ export const OpenAICompatibleProvider = ({ showModelOptions, isPopup, currentMod
 						Enable R1 messages format
 					</VSCodeCheckbox>
 
+					<VSCodeCheckbox
+						checked={!!openAiModelInfo?.useResponsesApi}
+						onChange={(e: any) => {
+							const isChecked = e.target.checked === true
+							let modelInfo = openAiModelInfo ? openAiModelInfo : { ...openAiModelInfoSaneDefaults }
+							modelInfo = { ...modelInfo, useResponsesApi: isChecked }
+
+							handleModeFieldChange(
+								{
+									plan: "planModeOpenAiModelInfo",
+									act: "actModeOpenAiModelInfo",
+								},
+								modelInfo,
+								currentMode,
+							)
+						}}>
+						Use Responses API
+					</VSCodeCheckbox>
+
 					<div style={{ display: "flex", gap: 10, marginTop: "5px" }}>
 						<DebouncedTextField
 							initialValue={

@@ -203,6 +203,7 @@ function convertOpenAiCompatibleModelInfoToProto(
 		tiers: info.tiers || [],
 		temperature: info.temperature,
 		isR1FormatRequired: info.isR1FormatRequired,
+		useResponsesApi: info.useResponsesApi,
 	}
 }
 
@@ -229,6 +230,7 @@ function convertProtoToOpenAiCompatibleModelInfo(
 		tiers: info.tiers.length > 0 ? info.tiers : undefined,
 		temperature: info.temperature,
 		isR1FormatRequired: info.isR1FormatRequired,
+		useResponsesApi: info.useResponsesApi,
 	}
 }
 

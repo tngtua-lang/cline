@@ -231,6 +231,7 @@ export interface ModelInfo {
 export interface OpenAiCompatibleModelInfo extends ModelInfo {
 	temperature?: number
 	isR1FormatRequired?: boolean
+	useResponsesApi?: boolean
 }
 
 export interface OcaModelInfo extends OpenAiCompatibleModelInfo {
@@ -932,6 +933,7 @@ export const openAiModelInfoSaneDefaults: OpenAiCompatibleModelInfo = {
 	supportsImages: true,
 	supportsPromptCache: false,
 	isR1FormatRequired: false,
+	useResponsesApi: false,
 	inputPrice: 0,
 	outputPrice: 0,
 	temperature: 0,
